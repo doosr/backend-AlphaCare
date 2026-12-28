@@ -52,9 +52,12 @@ env
 
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-EMAIL_USER=your_email (optionnel)
-EMAIL_PASS=your_password (optionnel)
+JWT_SECRET=a_long_random_value
+JWT_ADMIN_SECRET=another_long_random_value
+EMAIL_USER=your_gmail_address
+EMAIL_PASS=your_gmail_app_password
+ADMIN_EMAIL=your_admin_email
+ADMIN_PASSWORD=a_long_random_password
 
 4**Lancer le serveur** :
 ```bash

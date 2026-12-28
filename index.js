@@ -1,3 +1,13 @@
+require('dotenv').config();
+
+// Les identifiants viennent des variables d'environnement (voir .env.example)
+const requiredEnv = ['MONGO_URI', 'JWT_SECRET', 'JWT_ADMIN_SECRET', 'EMAIL_USER', 'EMAIL_PASS', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'];
+const missingEnv = requiredEnv.filter((name) => !process.env[name]);
+if (missingEnv.length) {
+    console.error(`Variables d'environnement manquantes : ${missingEnv.join(', ')}`);
+    process.exit(1);
+}
+
 const express = require("express");
 const mongoose = require('mongoose');
 const Utilisateur = require('./models/utilisateur'); // Assurez-vous que le chemin d'accès est correct
@@ -131,14 +141,14 @@ app.post('/registre', async (req, res) => {
 let transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: 'belgacemdawser65@gmail.com', // Remplacez par votre adresse e-mail Gmail
-        pass: 'pggmzrbqvdhgmoot', // Remplacez par votre mot de passe Gmail
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
     },
 });
 
 // Configuration de l'e-mail à envoyer
 let info = await transporter.sendMail({
-    from: '"AlphaCare" <belgacemdawser65@gmail.com>',
+    from: `"AlphaCare" <${process.env.EMAIL_USER}>`,
     to: req.body.email,
     subject: 'Activation de compte',
     text: `Bonjour ${req.body.usrname},\n\nVeuillez cliquer sur le lien suivant pour activer votre compte : ${activationLink}`,
@@ -202,11 +212,11 @@ app.post('/login', async (req, res) => {
     try {
         const { email, password } = req.body;
          // Vérifier si les informations d'identification correspondent à celles de l'administrateur
-         if (email === 'admin@gmail.com' && password === 'admin1234') {
+         if (email === process.env.ADMIN_EMAIL && password === process.env.ADMIN_PASSWORD) {
             // Générer un jeton JWT pour l'administrateur
             const adminToken = jwt.sign({
                 isAdmin: true
-            }, 'votre_secret_key_admin', { expiresIn: '1h' });
+            }, process.env.JWT_ADMIN_SECRET, { expiresIn: '1h' });
 
             // Envoyer une réponse spécifique pour l'administrateur
             return res.json({
@@ -244,7 +254,7 @@ app.post('/login', async (req, res) => {
                     bebe: bebeData,
                     userId: utilisateur._id 
                     // Ajoutez l'ID de l'utilisateur au jeton
-                }, 'votre_secret_key', { expiresIn: '1h' });
+                }, process.env.JWT_SECRET, { expiresIn: '1h' });
                 // Envoyer une réponse en fonction du type de l'utilisateur
                 let message = "";
                 if (utilisateur.usertype === 'Medecin') { // Utilisez utilisateur.usertype
@@ -302,12 +312,12 @@ app.post('/reset-password', async (req, res) => {
             let transporter = nodemailer.createTransport({
                 service: 'gmail',
                 auth: {
-                    user: 'belgacemdawser65@gmail.com', // Remplacez par votre adresse e-mail Gmail
-                    pass: 'pggmzrbqvdhgmoot', // Remplacez par votre mot de passe Gmail
+                    user: process.env.EMAIL_USER,
+                    pass: process.env.EMAIL_PASS
                 },
             });
             let info = await transporter.sendMail({
-                from: '"AlphaCare" <belgacemdawser65@gmail.com>',
+                from: `"AlphaCare" <${process.env.EMAIL_USER}>`,
                 to: email,
                 subject: 'Réinitialisation de mot de passe',
                 text: `Votre nouveau mot de passe temporaire est : ${newPassword}`,
@@ -336,13 +346,13 @@ app.post('/send-babyid', async (req, res) => {
             let transporter = nodemailer.createTransport({
                 service: 'gmail',
                 auth: {
-                    user: 'belgacemdawser65@gmail.com', // Remplacez par votre adresse e-mail Gmail
-                    pass: 'pggmzrbqvdhgmoot', // Remplacez par votre mot de passe Gmail
+                    user: process.env.EMAIL_USER,
+                    pass: process.env.EMAIL_PASS
                 },
             });
             // Envoi d'un e-mail contenant l'identifiant du bébé
             let info = await transporter.sendMail({
-                from: '"AlphaCare" <belgacemdawser65@gmail.com>',
+                from: `"AlphaCare" <${process.env.EMAIL_USER}>`,
                 to: email,
                 subject: 'Identifiant de votre bébé',
                 text: `L'identifiant de votre bébé est : ${babyId}`,
@@ -365,7 +375,7 @@ const verifyToken = (req, res, next) => {
     if (bearer !== 'Bearer' || !token) {
         return res.status(401).send('Accès refusé. Format de Token JWT invalide.');
     }
-    jwt.verify(token, 'votre_secret_key', (err, decoded) => {
+    jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
         if (err) return res.status(403).send('Accès refusé. Token JWT invalide.');
         req.user = decoded;
         next();
@@ -584,7 +594,7 @@ app.get('/user/:userId/image', verifyToken, async (req, res) => {
 */
   
 // Connexion à la base de données MongoDB
-mongoose.connect('mongodb+srv://demo_user:dmGxGOJYzrXNYITg@cluster0.qkg2qo9.mongodb.net/mydatabase?retryWrites=true&w=majority')
+mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log('Connecté à MongoDB Atlas');  
     })
